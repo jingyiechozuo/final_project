@@ -51,6 +51,8 @@ tree_rec <- recipe(
   data = train_data
 )
 
+rf_rec <- tree_rec
+
 ```
 
 ```{r}
@@ -88,6 +90,9 @@ tree_fits <- tree_workflow |>
 tree_fits |>
   collect_metrics()
 
+
+# for metrics, I choose accuracy because my problem is a multiple classification problem. I hope the model can classify the occupation into their real job zone as accurately as possible, and the proportion of classifying incorrectly is the least. 
+
 tree_best_paras <- select_best(
   tree_fits,
   metric = "accuracy"
@@ -105,4 +110,64 @@ tree_final_fit <- tree_final_wkf |>
 
 tree_final_fit |> 
   collect_metrics()
+```
+
+
+
+```{r}
+
+# train random forest
+# The difference between random forest and desicion tree is: Decision tree is one single tree, the predicted result depends on one predication, so there is more uncertainty, less variance in predicted result. Random forest can use the combined result of multiple trees, where in each tree they use partial sample randomly and part of variables randomly, so 1. the predicted result is more stable because it's average of multiple predication, 2. Not all trees dependent on a same set of variables, which increases the variation between trees and can take advanatge more information in data for training. 
+
+
+# define random forest
+rf_model <- rand_forest(
+  mtry = tune()
+) |>
+  set_engine("ranger") |>
+  set_mode("classification")
+
+# set up workflow
+rf_workflow <- workflow() |>
+  add_recipe(rf_rec) |>
+  add_model(rf_model)
+
+#generate 5 tuning parameters
+rf_grid <- grid_regular(
+  mtry(range = c(1L,12L)),
+  levels = c(5)
+  
+)
+
+# 5 fold validation
+rf_fits <- rf_workflow |>
+  tune_grid(
+    resamples = folds_5,
+    grid = rf_grid
+  )
+
+rf_fits |>
+  collect_metrics()
+
+
+# for metrics, I choose accuracy because my problem is a multiple classification problem. I hope the model can classify the occupation into their real job zone as accurately as possible, and the proportion of classifying incorrectly is the least. 
+
+rf_best_paras <- select_best(
+  rf_fits,
+  metric = "accuracy"
+)
+
+rf_best_paras
+
+rf_final_wkf <- rf_workflow |>
+  finalize_workflow(rf_best_paras)
+
+rf_final_fit <- rf_final_wkf |>
+  last_fit(
+    data_split
+  )
+
+rf_final_fit |> 
+  collect_metrics()
+
 ```
