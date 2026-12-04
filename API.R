@@ -7,7 +7,7 @@ model <- readRDS("final_model.rds")
 function() {
   list(
     name = "Jingyi Zuo",
-    report = ""
+    report = "https://github.com/jingyiechozuo/final_project/blob/main/model_selection.html"
   )
   
 #* @get /readme
