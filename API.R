@@ -1,5 +1,6 @@
 
 library(tidymodels)
+skill_means <- readRDS("skill_means.rds")
 model <- readRDS("final_model.rds")
 
 #* Project information
@@ -65,10 +66,10 @@ predict(model, new_data = new_data)
 }
 
 # Example 1: use the mean values for all 12 skills
-# http://localhost:12345/pred
+# http://localhost:8000/pred
 
 # Example 2: input scores of two skills; use means for other skills
-# http://localhost:12345/pred?programming=2&mathematics=4
+# http://localhost:8000/pred?programming=2&mathematics=4
 
 # Example 3: input scores of three skills; use means for other skills
-# http://localhost:12345/pred?social_perceptiveness=2&instructing=3&coordination=4
+# http://localhost:8000/pred?social_perceptiveness=2&instructing=3&coordination=4

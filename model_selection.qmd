@@ -224,5 +224,6 @@ skill_means <- vapply(
   na.rm = TRUE
 )
 
+saveRDS(skill_means, "skill_means.rds")
 saveRDS(final_fit, "final_model.rds")
 ```
