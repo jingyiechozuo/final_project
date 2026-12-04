@@ -171,3 +171,15 @@ rf_final_fit |>
   collect_metrics()
 
 ```
+
+```{r}
+# Compared the results between the best model in desicion tree family and the best model in random forest family to the test data,  (accuracy = 0.602) VS  (accuracy = 0.678), Random forest performs the best. So I refit the model to the whole dataset. 
+
+# fit the whole dataset as the final model to prepare for API generation
+final_fit <- rf_final_wkf |>
+  fit(
+    model_data 
+  )
+
+
+```
