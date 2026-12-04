@@ -1,0 +1,54 @@
+---
+title: "model_selection"
+author: Jingyi Zuo
+format: html
+---
+
+```{r}
+library(tidymodels)
+library(readr)
+# read data
+data <- read_csv("onet_2026_clean.csv")
+
+# save 12 skill scores as a vector to use subsequently
+skill_predictors <-c("social_perceptiveness","instructing","coordination","troubleshooting","equipment_maintenance","repairing","programming","mathematics","science","financial_management","material_management","personnel_management")
+
+# select required variables (predictors and predicted variable)
+model_data <- data |>
+  select(job_zone, all_of(skill_predictors)) |>
+  mutate(preparation = factor(job_zone))
+
+# set up random seed, letting the split results could be replicated.
+set.seed(1837)
+# split data into 70% training set and 30% test set
+data_split <- initial_split(
+  model_data,
+  prop = 0.7,
+  # split should be stratified by jobzone in case that the train/test set is unbalanced on the predicted varaible.
+  strata = job_zone
+  
+)
+
+# set up train and test set
+train_data <- training(data_split)
+test_data <- training(data_split)
+```
+
+```{r}
+
+# as above, set up random seed, and stratified by job zone
+set.seed(1873)
+
+# set up 5 folds validation
+folds_5 <- vfold_cv(
+  train_data,
+  v = 5,
+  strata = job_zone
+)
+
+tree_rec <- recipe(
+  job_zone ~.,
+  data = train_data
+)
+
+```
