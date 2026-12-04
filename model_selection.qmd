@@ -9,8 +9,6 @@ O*net is data set about the occupations and their characteristics in the U.S. Ba
 In this project, we keep 12 skill scores as predictors, the preparation level (job zone) as the response variable. In other words, our task is a classification problem. 
 
 # Data import and EDA
-
-
 ```{r}
 library(tidymodels)
 library(readr)
@@ -44,13 +42,10 @@ model_data |>
 
 
 ```
-
-
-
-
+# Data split
 ```{r}
 
-# Tree based methods split predictor space into regions, and a different prediction is made on each region. Classification tree, which I used here for the categorical response, is to predict group membership (of the occupation here), and usually uses most prevalent class in region as the prediction. 
+
 
 # set up random seed, letting the split results could be replicated.
 set.seed(1837)
@@ -68,6 +63,7 @@ train_data <- training(data_split)
 test_data <- training(data_split)
 ```
 
+# Set up 5 folds validation
 ```{r}
 
 # as above, set up random seed, and stratified by job zone
@@ -89,10 +85,12 @@ rf_rec <- tree_rec
 
 ```
 
+# Classification tree
+Tree based methods split predictor space into regions, and a different prediction is made on each region. Classification tree, which I used here for the categorical response, is to predict group membership (of the occupation here), and usually uses most prevalent class in region as the prediction. 
 ```{r}
-# train desicion tree model
+# train tree-based model - classification tree
 
-# define decision tree
+# define classification tree
 tree_model <- decision_tree(
   tree_depth = tune(),
   min_n = 10,
@@ -124,9 +122,12 @@ tree_fits <- tree_workflow |>
 tree_fits |>
   collect_metrics()
 
+```
 
-# for metrics, I choose accuracy because my problem is a multiple classification problem. I hope the model can classify the occupation into their real job zone as accurately as possible, and the proportion of classifying incorrectly is the least. 
+# Metric choice
+for metrics, I choose accuracy because my problem is a multiple classification problem. I hope the model can classify the occupation into their real job zone as accurately as possible, and the proportion of classifying incorrectly is the least. 
 
+```{r}
 tree_best_paras <- select_best(
   tree_fits,
   metric = "accuracy"
@@ -146,13 +147,12 @@ tree_final_fit |>
   collect_metrics()
 ```
 
-
+# Random Forest 
+Random forest as an ensembled tree model, it can use the combined result of multiple trees, where in each tree they use resample and use part of variables randomly, so 1. the predicted result is more stable because it's average of multiple predication, 2. Not all trees dependent on a same set of variables, correlation between trees is lower, which increases the variation between trees and can take advantage more information in data for training, especially helpful if there are some strong variables misleading the predication results. We can understand random forest in its difference from basic classification tree is: Basic classification tree is using one single tree, the predicted result depends on one predication, so there is more uncertainty, less variance in predicted result. 
 
 ```{r}
 
 # train random forest
-# The difference between random forest and desicion tree is: Decision tree is one single tree, the predicted result depends on one predication, so there is more uncertainty, less variance in predicted result. Random forest can use the combined result of multiple trees, where in each tree they use partial sample randomly and part of variables randomly, so 1. the predicted result is more stable because it's average of multiple predication, 2. Not all trees dependent on a same set of variables, which increases the variation between trees and can take advanatge more information in data for training. 
-
 
 # define random forest
 rf_model <- rand_forest(
@@ -183,9 +183,6 @@ rf_fits <- rf_workflow |>
 rf_fits |>
   collect_metrics()
 
-
-# for metrics, I choose accuracy because my problem is a multiple classification problem. I hope the model can classify the occupation into their real job zone as accurately as possible, and the proportion of classifying incorrectly is the least. 
-
 rf_best_paras <- select_best(
   rf_fits,
   metric = "accuracy"
@@ -206,8 +203,11 @@ rf_final_fit |>
 
 ```
 
+# Model comparison 
+ Compared the results between the best model in basic classification tree family and the best model in random forest family to the test data,  (accuracy = 0.602) VS  (accuracy = 0.678), Random forest performs the best. So I refit the model to the whole dataset. 
+
+# Fit final model
 ```{r}
-# Compared the results between the best model in desicion tree family and the best model in random forest family to the test data,  (accuracy = 0.602) VS  (accuracy = 0.678), Random forest performs the best. So I refit the model to the whole dataset. 
 
 # fit the whole dataset as the final model to prepare for API generation
 final_fit <- rf_final_wkf |>
@@ -216,6 +216,7 @@ final_fit <- rf_final_wkf |>
   )
 
 # save model for API to call 
+# keep average of skill scores as default 
 skill_means <- vapply(
   model_data[skill_predictors],
   mean,
