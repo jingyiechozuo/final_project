@@ -181,5 +181,13 @@ final_fit <- rf_final_wkf |>
     model_data 
   )
 
+# save model for API to call 
+skill_means <- vapply(
+  model_data[skill_predictors],
+  mean,
+  numeric(1),
+  na.rm = TRUE
+)
 
+saveRDS(final_fit, "final_model.rds")
 ```
