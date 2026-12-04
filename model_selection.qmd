@@ -16,7 +16,7 @@ skill_predictors <-c("social_perceptiveness","instructing","coordination","troub
 # select required variables (predictors and predicted variable)
 model_data <- data |>
   select(job_zone, all_of(skill_predictors)) |>
-  mutate(preparation = factor(job_zone))
+  mutate(job_zone = factor(job_zone))
 
 # set up random seed, letting the split results could be replicated.
 set.seed(1837)
@@ -42,7 +42,7 @@ set.seed(1873)
 # set up 5 folds validation
 folds_5 <- vfold_cv(
   train_data,
-  v = 5,
+  5,
   strata = job_zone
 )
 
@@ -51,4 +51,58 @@ tree_rec <- recipe(
   data = train_data
 )
 
+```
+
+```{r}
+# train desicion tree model
+
+# define decision tree
+tree_model <- decision_tree(
+  tree_depth = tune(),
+  min_n = 10,
+  cost_complexity = tune()
+) |>
+  set_engine("rpart") |>
+  set_mode("classification")
+
+# set up workflow
+tree_workflow <- workflow() |>
+  add_recipe(tree_rec) |>
+  add_model(tree_model)
+
+#generate 50 tuning parameters
+tree_grid <- grid_regular(
+  cost_complexity(),
+  tree_depth(),
+  levels = c(10,5)
+  
+)
+
+# 5 fold validation
+tree_fits <- tree_workflow |>
+  tune_grid(
+    resamples = folds_5,
+    grid = tree_grid
+  )
+
+tree_fits |>
+  collect_metrics()
+
+tree_best_paras <- select_best(
+  tree_fits,
+  metric = "accuracy"
+)
+
+tree_best_paras
+
+tree_final_wkf <- tree_workflow |>
+  finalize_workflow(tree_best_paras)
+
+tree_final_fit <- tree_final_wkf |>
+  last_fit(
+    data_split
+  )
+
+tree_final_fit |> 
+  collect_metrics()
 ```
