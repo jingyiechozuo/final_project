@@ -4,19 +4,53 @@ author: Jingyi Zuo
 format: html
 ---
 
+# Data Description
+O*net is data set about the occupations and their characteristics in the U.S. Based on my project about the relationship between occupations and skills required by occupations. This data set is a subset of 2026 ONET dataset, including occupation unique id and title, 12 typical skill dimensions and importance scores(continuous, range from 1-5) of these skills for each occupations. This data set also have a variable called job zone, which is a categorical variable, representing for the preparation level needed before people enter these occupations. There are four levels of job zone: Little, Medium, Considerable, Extensive.
+In this project, we keep 12 skill scores as predictors, the preparation level (job zone) as the response variable. In other words, our task is a classification problem. 
+
+# Data import and EDA
+
+
 ```{r}
 library(tidymodels)
 library(readr)
 # read data
 data <- read_csv("onet_2026_clean.csv")
-
 # save 12 skill scores as a vector to use subsequently
 skill_predictors <-c("social_perceptiveness","instructing","coordination","troubleshooting","equipment_maintenance","repairing","programming","mathematics","science","financial_management","material_management","personnel_management")
 
-# select required variables (predictors and predicted variable)
+# select required variables (predictors and response variable)
 model_data <- data |>
   select(job_zone, all_of(skill_predictors)) |>
   mutate(job_zone = factor(job_zone))
+
+#EDA 
+# We do exploratory data analysis on the predictors and response variable.
+summary(model_data)
+
+model_data |>
+  pivot_longer(
+    cols = all_of(skill_predictors),
+    names_to = "skill",
+    values_to = "score"
+  ) |>
+  ggplot(aes(x = job_zone, y = score)) +
+  geom_boxplot() +
+  facet_wrap(~ skill, ncol = 3) +
+  labs(
+    x = "Job Zone",
+    y = "Skill Score"
+  )
+
+
+```
+
+
+
+
+```{r}
+
+# Tree based methods split predictor space into regions, and a different prediction is made on each region. Classification tree, which I used here for the categorical response, is to predict group membership (of the occupation here), and usually uses most prevalent class in region as the prediction. 
 
 # set up random seed, letting the split results could be replicated.
 set.seed(1837)
@@ -24,7 +58,7 @@ set.seed(1837)
 data_split <- initial_split(
   model_data,
   prop = 0.7,
-  # split should be stratified by jobzone in case that the train/test set is unbalanced on the predicted varaible.
+  # split should be stratified by jobzone in case that the train/test set is unbalanced on the response varaible.
   strata = job_zone
   
 )
